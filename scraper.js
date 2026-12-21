@@ -24,9 +24,18 @@ async function scrapeBioBio() {
 			}
 		});
 
-		await page.goto(url, { waitUntil: 'load', timeout: 45000 });
-
-		await page.waitForSelector('.bbcl5-slide-content', { state: 'attached', timeout: 15000 });
+		const maxAttempts = 3;
+		for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+			try {
+				await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+				await page.waitForSelector('.bbcl5-slide-content', { state: 'attached', timeout: 20000 });
+				break;
+			} catch (err) {
+				if (attempt === maxAttempts) throw err;
+				console.warn(`Attempt ${attempt} failed (${err.message}). Retrying...`);
+				await page.waitForTimeout(3000);
+			}
+		}
 
 		const rawArticles = await page.evaluate(() => {
 			const slides = document.querySelectorAll('.bbcl5-slide-content');
